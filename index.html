@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REN COLLECTION</title>
+
+    <style>
+        :root { 
+            --pink-light: #ffe4ec;
+            --pink-mid: #ff6fa5;
+            --pink-dark: #db2777;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #fff0f6, #ffe4ec);
+            padding: 40px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1000px; margin:auto; animation: fadeIn 0.8s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align:center;
+            margin-bottom:30px;
+        }
+
+        header h1 {
+            color: var(--pink-dark);
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .search-bar {
+            width:100%;
+            padding:12px 20px;
+            border-radius:30px;
+            border:2px solid var(--pink-mid);
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .search-bar:focus {
+            box-shadow: 0 0 10px var(--pink-mid);
+        }
+
+        .card {
+            background:white;
+            padding:25px;
+            border-radius:20px;
+            margin-top:20px;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        input, select {
+            width:100%;
+            padding:12px;
+            border-radius:10px;
+            border:1px solid #ddd;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--pink-mid);
+            outline: none;
+        }
+
+        .btn {
+            background: linear-gradient(to right, var(--pink-dark), var(--pink-mid));
+            color:white;
+            border:none;
+            padding:12px;
+            border-radius:10px;
+            cursor:pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .table-container {
+            margin-top:20px;
+            background:white;
+            border-radius:20px;
+            overflow:hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        table { width:100%; border-collapse:collapse; }
+
+        th {
+            background: var(--pink-light);
+            padding:15px;
+            text-align: left;
+            color: var(--pink-dark);
+        }
+
+        td {
+            padding:15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .badge {
+            background:#ffc0cb;
+            color: var(--pink-dark);
+            padding:5px 12px;
+            border-radius:20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .action-link {
+            text-decoration:none;
+            font-weight:bold;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        .edit { color:#ec4899; }
+        .delete { color:#ef4444; }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <header>
+        <h1>🧸 REN COLLECTION 🧸</h1>
+        <p>Manajemen Produk Boneka Imut</p>
+    </header>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" class="search-bar" placeholder="Cari boneka lucu..." onkeyup="renderTable()">
+    </div>
+
+    <div class="card">
+        <form id="bonekaForm" class="form-grid">
+            <input type="hidden" id="editId">
+            <input type="text" id="kode_boneka" placeholder="Kode Boneka" required>
+            <input type="text" id="nama_boneka" placeholder="Nama Boneka" required>
+            <input type="text" id="brand" placeholder="Brand / Merk" required>
+            
+            <select id="kategori">
+                <option value="Teddy Bear">Teddy Bear</option>
+                <option value="Karakter">Karakter</option>
+                <option value="Anime">Anime</option>
+                <option value="Mini Doll">Mini Doll</option>
+                <option value="Premium">Premium</option>
+                <option value="Anak-anak">Anak-anak</option>
+            </select>
+
+            <input type="number" id="stok" placeholder="Jumlah Stok" required min="1">
+
+            <button type="submit" id="btnSubmit" class="btn">Simpan</button>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Nama Boneka</th>
+                    <th>Brand</th>
+                    <th>Kategori</th>
+                    <th>Stok</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Database Simulasi (LocalStorage)
+    let bonekaList = JSON.parse(localStorage.getItem('renCollectionData')) || [];
+
+    const bonekaForm = document.getElementById('bonekaForm');
+    const tableBody = document.getElementById('tableBody');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    // Fungsi Render Tabel
+    function renderTable() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filteredData = bonekaList.filter(item => 
+            item.nama_boneka.toLowerCase().includes(query) || 
+            item.brand.toLowerCase().includes(query) || 
+            item.kode_boneka.toLowerCase().includes(query) ||
+            item.kategori.toLowerCase().includes(query)
+        );
+
+        tableBody.innerHTML = '';
+
+        if (filteredData.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada data boneka ditemukan ✨</td></tr>';
+            return;
+        }
+
+        filteredData.forEach(item => {
+            tableBody.innerHTML += `
+                <tr>
+                    <td><b>${item.kode_boneka}</b></td>
+                    <td>${item.nama_boneka}</td>
+                    <td>${item.brand}</td>
+                    <td><span class="badge">${item.kategori}</span></td>
+                    <td>${item.stok}</td>
+                    <td>
+                        <a onclick="editData('${item.id}')" class="action-link edit">Edit</a> |
+                        <a onclick="deleteData('${item.id}')" class="action-link delete">Hapus</a>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Fungsi Simpan (Tambah & Update)
+    bonekaForm.onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        
+        const data = {
+            id: id || Date.now().toString(),
+            kode_boneka: document.getElementById('kode_boneka').value,
+            nama_boneka: document.getElementById('nama_boneka').value,
+            brand: document.getElementById('brand').value,
+            kategori: document.getElementById('kategori').value,
+            stok: document.getElementById('stok').value
+        };
+
+        if (id) {
+            // Update
+            const index = bonekaList.findIndex(item => item.id === id);
+            bonekaList[index] = data;
+        } else {
+            // Tambah Baru
+            bonekaList.push(data);
+        }
+
+        saveAndRefresh();
+        bonekaForm.reset();
+        document.getElementById('editId').value = '';
+        btnSubmit.innerText = 'Simpan';
+    };
+
+    // Fungsi Edit
+    window.editData = (id) => {
+        const item = bonekaList.find(b => b.id === id);
+        if (item) {
+            document.getElementById('editId').value = item.id;
+            document.getElementById('kode_boneka').value = item.kode_boneka;
+            document.getElementById('nama_boneka').value = item.nama_boneka;
+            document.getElementById('brand').value = item.brand;
+            document.getElementById('kategori').value = item.kategori;
+            document.getElementById('stok').value = item.stok;
+            btnSubmit.innerText = 'Perbarui Data';
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+    };
+
+    // Fungsi Hapus
+    window.deleteData = (id) => {
+        if (confirm('Yakin ingin menghapus boneka imut ini?')) {
+            bonekaList = bonekaList.filter(item => item.id !== id);
+            saveAndRefresh();
+        }
+    };
+
+    function saveAndRefresh() {
+        localStorage.setItem('renCollectionData', JSON.stringify(bonekaList));
+        renderTable();
+    }
+
+    // Load Data awal
+    renderTable();
+</script>
+
+</body>
+</html>
